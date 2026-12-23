@@ -4,7 +4,14 @@ FROM python:3.11-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PIP_NO_CACHE_DIR=1
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# The base image is rebuilt less often than Debian publishes security fixes, and
+# `install` leaves packages it already ships at their old version. `upgrade`
+# brings those up to date, which is what the fixable-CRITICAL gate in
+# security.yml checks. CI passes the date as APT_REFRESH so a cached copy of this
+# layer is reused for at most a day.
+ARG APT_REFRESH=unset
+RUN echo "apt packages as of: ${APT_REFRESH}" && \
+    apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     build-essential \
     curl \
     && rm -rf /var/lib/apt/lists/*

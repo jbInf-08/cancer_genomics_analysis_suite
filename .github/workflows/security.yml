@@ -114,6 +114,10 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
+      - name: Get today's date (cache key for Debian updates)
+        id: today
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       - name: Build Docker image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
@@ -124,6 +128,8 @@ jobs:
           tags: cancer-genomics-analysis-suite:security-scan
           cache-from: type=gha
           cache-to: type=gha,mode=min
+          build-args: |
+            APT_REFRESH=${{ steps.today.outputs.date }}
 
       # trivy-action v0.33.x has intermittently failed bootstrapping its own binary;
       # run the official image directly for a deterministic scan.
