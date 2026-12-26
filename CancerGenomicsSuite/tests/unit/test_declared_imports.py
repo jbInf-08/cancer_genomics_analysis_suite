@@ -8,6 +8,16 @@ the image built from pyproject those modules could not import; plugin_registry
 catches the ImportError and only logs a warning. They imported only on machines
 that happened to have the packages.
 
+docker was a quieter case of the same fault. workflow_dispatcher imports it at
+module level, nothing declared it, and the import still succeeded: the
+repository root holds a docker/ directory with no __init__.py, so the name
+resolved to an empty PEP 420 namespace package. Nothing raised at import time.
+The failure surfaced one call later, as an AttributeError on docker.from_env(),
+which DockerManager.__init__ catches and logs as an ordinary client failure --
+so the NGS backend reported a Docker problem and ran on with self.client =
+None. An installed regular package takes precedence over a namespace portion,
+which is why declaring it is the whole fix.
+
 The MATLAB client imported the MATLAB engine unconditionally, which took the
 MATLAB dashboard and cli_bioinformatics_tools down with it. The engine installs
 only from a local MATLAB and cannot be declared, so it is optional instead.
@@ -63,6 +73,7 @@ def _core_dependencies() -> set[str]:
     ("distribution", "imported_by"),
     [
         ("beautifulsoup4", "modules/article_scraper/scraper.py"),
+        ("docker", "modules/ngs_platform_support/workflow_dispatcher.py"),
         ("feedparser", "modules/article_scraper/scraper.py"),
         ("lifelines", "modules/clinical_data_dashboard/dashboard.py"),
         ("pika", "modules/interactive_dashboards/live_controls.py"),
