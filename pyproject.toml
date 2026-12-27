@@ -92,7 +92,16 @@ dependencies = [
     
     # Pipeline Orchestration
     "snakemake>=7.32.4",
-    
+    # modules/ngs_platform_support/workflow_dispatcher.py imports it at module
+    # level and DockerManager builds a client from it. Undeclared, the import
+    # still succeeded: the repository root holds a docker/ directory with no
+    # __init__.py, so `import docker` resolved to an empty PEP 420 namespace
+    # package and the failure surfaced later as an AttributeError on
+    # docker.from_env(), which __init__ catches and logs as an ordinary client
+    # failure -- leaving the whole NGS backend inert with self.client = None.
+    # An installed regular package takes precedence over that namespace portion.
+    "docker>=7.1.0",
+
     # Graph Analytics
     "neo4j>=5.15.0",
     "networkx>=3.2.1",
